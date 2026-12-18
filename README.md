@@ -21,6 +21,13 @@ A new push needs a new approval.
 The check never runs code from the pull request. It runs on `pull_request_target`, so
 a pull request cannot change the guard that judges it.
 
+## What it does not check
+
+- **Personal data.** It is checked on the owner's computer before every push, so the
+  patterns never appear in a public file.
+- **Whether the code works.** That is each repository's own CI, which should also be a
+  required check.
+
 ## Use it in a repository
 
 Add `.github/workflows/guard.yml`:
