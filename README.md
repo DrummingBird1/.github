@@ -18,8 +18,9 @@ Everything except secrets can pass with the owner's approval of that exact commi
 a commit status named `owner-approved`, state `success`, set by the owner's account.
 A new push needs a new approval.
 
-The check never runs code from the pull request. It runs on `pull_request_target`, so
-a pull request cannot change the guard that judges it.
+The check never runs code from the pull request, and the guard itself always comes from this
+repository's `main` branch. A pull request can still edit its own caller file, so auto-merge is
+never turned on for a pull request that touches `.github/`; such a pull request waits for the owner.
 
 ## Use it in a repository
 
@@ -29,7 +30,7 @@ Add `.github/workflows/guard.yml`:
 name: guard
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
