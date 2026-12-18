@@ -1,5 +1,7 @@
 # Reusable guard check for agent pull requests.
-# Callers run it on pull_request_target, so a pull request cannot change the guard that judges it.
+# Callers run it on pull_request (GitHub blocks pull_request_target in public repositories by default).
+# The guard itself always comes from this repository's main branch. A pull request can still edit its
+# own caller file, which is why the hub never turns on auto-merge for a pull request that touches .github/.
 # The pull request is checked out read-only and never run.
 name: guard
 
