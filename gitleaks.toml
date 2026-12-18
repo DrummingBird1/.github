@@ -1,0 +1,6 @@
+# The guard's gitleaks settings: the built-in rules only. A repository's own
+# .gitleaks.toml and .gitleaksignore are not read.
+title = "guard"
+
+[extend]
+useDefault = true

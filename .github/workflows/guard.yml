@@ -1,0 +1,81 @@
+# Reusable guard check for agent pull requests.
+# Callers run it on pull_request_target, so a pull request cannot change the guard that judges it.
+# The pull request is checked out read-only and never run.
+name: guard
+
+on:
+  workflow_call:
+    inputs:
+      extra-sensitive:
+        description: Extra sensitive path patterns for this repository, one per line (matched against the full path).
+        type: string
+        default: ''
+      max-file-kb:
+        description: Largest file a pull request may add without the owner's approval, in KiB.
+        type: number
+        default: 2048
+      approver:
+        description: The GitHub login whose "owner-approved" commit status lets a flagged pull request pass.
+        type: string
+        default: DrummingBird1
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request (read only, never run)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: pr
+
+      - name: Check out the guard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: DrummingBird1/.github
+          ref: main
+          persist-credentials: false
+          path: guard-src
+
+      - name: Install gitleaks 8.30.1
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          mkdir -p bin && tar -xzf gitleaks.tgz -C bin gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Secrets (gitleaks, default rules, repository allowlists ignored)
+        working-directory: pr
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          gitleaks git --no-banner --redact \
+            --config "$GITHUB_WORKSPACE/guard-src/gitleaks.toml" \
+            --gitleaks-ignore-path "$GITHUB_WORKSPACE/guard-src" \
+            --ignore-gitleaks-allow \
+            --log-opts="$merge_base..$HEAD_SHA" .
+
+      - name: Sensitive paths, links and large files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          APPROVER: ${{ inputs.approver }}
+          MAX_KB: ${{ inputs.max-file-kb }}
+          EXTRA: ${{ inputs.extra-sensitive }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I guard-src/scripts/guard.py --repo pr --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --repo-full "$GITHUB_REPOSITORY" --approver "$APPROVER" --max-kb "$MAX_KB" --extra "$EXTRA"

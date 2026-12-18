@@ -1,0 +1,14 @@
+# The guard check for this repository's own pull requests.
+name: guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  guard:
+    uses: DrummingBird1/.github/.github/workflows/guard.yml@main
