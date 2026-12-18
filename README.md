@@ -22,6 +22,13 @@ The check never runs code from the pull request, and the guard itself always com
 repository's `main` branch. A pull request can still edit its own caller file, so auto-merge is
 never turned on for a pull request that touches `.github/`; such a pull request waits for the owner.
 
+## What it does not check
+
+- **Personal data.** It is checked on the owner's computer before every push, so the
+  patterns never appear in a public file.
+- **Whether the code works.** That is each repository's own CI, which should also be a
+  required check.
+
 ## Use it in a repository
 
 Add `.github/workflows/guard.yml`:
